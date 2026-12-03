@@ -43,10 +43,18 @@ fn do_unindent_bytes(s: &[u8], preserve_empty_first_line: bool) -> Vec<u8> {
         if i == 0 {
             // Do not un-indent anything on same line as opening quote
             result.extend_from_slice(line);
-        } else if line.len() > spaces {
+        } else {
+            // A carriage return belonging to a CRLF line ending is not part of
+            // the line's content.
+            let (content, carriage_return) = split_carriage_return(line);
             // Whitespace-only lines may have fewer than the number of spaces
             // being removed
-            result.extend_from_slice(&line[spaces..]);
+            if content.len() > spaces {
+                result.extend_from_slice(&content[spaces..]);
+            }
+            if carriage_return {
+                result.push(b'\r');
+            }
         }
     }
     result
@@ -92,12 +100,21 @@ impl<T: ?Sized + Unindent> Unindent for &T {
 
 // Number of leading spaces in the line, or None if the line is entirely spaces.
 fn count_spaces(line: &[u8]) -> Option<usize> {
+    let (line, _) = split_carriage_return(line);
     for (i, ch) in line.iter().enumerate() {
         if *ch != b' ' && *ch != b'\t' {
             return Some(i);
         }
     }
     None
+}
+
+// Split off the carriage return of a CRLF line ending, if present.
+fn split_carriage_return(line: &[u8]) -> (&[u8], bool) {
+    match line.strip_suffix(b"\r") {
+        Some(content) => (content, true),
+        None => (line, false),
+    }
 }
 
 // Based on core::str::StrExt.

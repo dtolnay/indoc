@@ -51,3 +51,11 @@ fn carriage_returns() {
     let s = "\r\n\tline one\r\n\tline two";
     assert_eq!(unindent(s), "line one\r\nline two");
 }
+
+#[test]
+fn test_crlf_blank_lines() {
+    let s = "\r\n    line one\r\n\r\n    line two\r\n";
+    assert_eq!(unindent(s), "line one\r\n\r\nline two\r\n");
+    let s = "\r\n    line one\r\n  \r\n    line two\r\n";
+    assert_eq!(unindent(s), "line one\r\n\r\nline two\r\n");
+}
